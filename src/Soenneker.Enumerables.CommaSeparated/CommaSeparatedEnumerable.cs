@@ -33,28 +33,9 @@ public readonly ref struct CommaSeparatedEnumerable
     public int Count()
     {
         var count = 0;
-        ReadOnlySpan<char> remaining = _value;
-
-        // Optional: trim once or per-token; this matches your enumerator behavior.
-        remaining = remaining.Trim();
-
-        while (!remaining.IsEmpty)
+        foreach (Range range in _value.Split(','))
         {
-            int idx = remaining.IndexOf(',');
-            ReadOnlySpan<char> token;
-
-            if (idx < 0)
-            {
-                token = remaining.Trim();
-                remaining = default;
-            }
-            else
-            {
-                token = remaining[..idx].Trim();
-                remaining = remaining[(idx + 1)..];
-            }
-
-            if (!token.IsEmpty)
+            if (!_value[range].IsWhiteSpace())
                 count++;
         }
 
