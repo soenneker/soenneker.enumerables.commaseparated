@@ -33,20 +33,30 @@ public readonly ref struct CommaSeparatedEnumerable
     public int Count()
     {
         ReadOnlySpan<char> values = _value;
-        if (!values.IsEmpty && values[0] == ',')
-        {
-            int first = values.IndexOfAnyExcept(',');
-            if (first < 0)
-                return 0;
+        // With no adjacent separators or whitespace, only the ends can be empty.
+        if (values.Length >= 32 && values[0] != ',' && values[..32].Contains(',') &&
+            !values.ContainsAnyExceptInRange('!', '~') && values.IndexOf(",,") < 0)
+            return values.Count(',') + (values[^1] == ',' ? 0 : 1);
 
-            values = values[first..];
-        }
-
-        var count = 0;
-        foreach (Range range in values.Split(','))
+        int count = 0;
+        while (!values.IsEmpty)
         {
-            if (!values[range].IsWhiteSpace())
+            if (values[0] == ',')
+            {
+                int next = values.IndexOfAnyExcept(',');
+                if (next < 0)
+                    break;
+                values = values[next..];
+            }
+
+            int end = values.IndexOf(',');
+            if (end < 0)
+                return values.IsWhiteSpace() ? count : count + 1;
+
+            if (!char.IsWhiteSpace(values[0]) || !values[..end].IsWhiteSpace())
                 count++;
+
+            values = values[(end + 1)..];
         }
 
         return count;

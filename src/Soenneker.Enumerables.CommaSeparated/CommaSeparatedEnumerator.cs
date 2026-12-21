@@ -14,8 +14,7 @@ public ref struct CommaSeparatedEnumerator
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CommaSeparatedEnumerator(ReadOnlySpan<char> value)
     {
-        // Trim once up-front to match enumerable semantics
-        _remaining = value.Trim();
+        _remaining = value;
         _current = default;
     }
 
@@ -53,10 +52,15 @@ public ref struct CommaSeparatedEnumerator
                 .Trim();
             _remaining = _remaining[(idx + 1)..];
 
-            if (_current.IsEmpty)
-                continue; // Skip empty tokens (",," or ", ,")
+            if (!_current.IsEmpty)
+                return true;
 
-            return true;
+            // Skip a run of separators in a single search after an empty token.
+            if (!_remaining.IsEmpty && _remaining[0] == ',')
+            {
+                int next = _remaining.IndexOfAnyExcept(',');
+                _remaining = next < 0 ? default : _remaining[next..];
+            }
         }
     }
 }
