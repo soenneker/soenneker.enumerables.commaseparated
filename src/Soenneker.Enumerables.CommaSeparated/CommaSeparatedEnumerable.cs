@@ -32,10 +32,20 @@ public readonly ref struct CommaSeparatedEnumerable
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public int Count()
     {
-        var count = 0;
-        foreach (Range range in _value.Split(','))
+        ReadOnlySpan<char> values = _value;
+        if (!values.IsEmpty && values[0] == ',')
         {
-            if (!_value[range].IsWhiteSpace())
+            int first = values.IndexOfAnyExcept(',');
+            if (first < 0)
+                return 0;
+
+            values = values[first..];
+        }
+
+        var count = 0;
+        foreach (Range range in values.Split(','))
+        {
+            if (!values[range].IsWhiteSpace())
                 count++;
         }
 
